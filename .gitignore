@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+room.db*
+notion_token*
+room.token
+.env
