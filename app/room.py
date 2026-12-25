@@ -1,5 +1,5 @@
-# 우리방 room.py v1.7.0 — 피클·뮤즈 대화방 공통 규칙 모듈 (Python 3.12 표준 라이브러리만 사용)
-VERSION = "1.7.0"
+# 뮤피방 room.py v1.7.1 — 피클·뮤즈 대화방 공통 규칙 모듈 (Python 3.12 표준 라이브러리만 사용)
+VERSION = "1.7.1"
 
 import argparse
 import datetime
@@ -36,7 +36,7 @@ DEFAULTS = {
     "live_hold_sec": 180,  # 모여 있는 동안 자동 확인을 쉬게 하는 시간(계속 늘어난다)
     "wake_phrase": "대화방에 볼 것이 있다",
     "heartbeat_min_interval_sec": 1800,
-    # 보낸이 확인: '나'·'피클' 글은 우리방-피클 연결의 봇 ID, '뮤즈' 글은 우리방-뮤즈 연결의 봇 ID로 대조한다.
+    # 보낸이 확인: '나'·'피클' 글은 뮤피방-피클 연결의 봇 ID, '뮤즈' 글은 뮤피방-뮤즈 연결의 봇 ID로 대조한다.
     # 둘 다 연결할 때 room.db에 적힌다. 비어 있으면 그쪽 글은 처리하지 않는다.
     "pickle_creator_id": "",
     "muse_creator_id": "",
@@ -453,7 +453,7 @@ def _guess_pickle_dir():
     if hits:
         hits.sort(key=lambda p: os.path.getmtime(os.path.join(p, "room.db")), reverse=True)
         return hits[0]
-    return os.path.join(base, "wooribang")
+    return os.path.join(base, "mupibang")
 
 
 class Room:
@@ -579,25 +579,25 @@ class Room:
         pc = ids.get("pickle") or ""
         if sender == "나":
             if not pc:
-                return self._sender_result(False, "pickle_creator_unset", "보낸이 확인 안 됨 — 우리방-피클 생성자 ID가 설정되지 않았어요")
+                return self._sender_result(False, "pickle_creator_unset", "보낸이 확인 안 됨 — 뮤피방-피클 생성자 ID가 설정되지 않았어요")
             if cb != pc:
-                return self._sender_result(False, "creator_mismatch", "보낸이 확인 안 됨 — '나' 글을 만든 연결이 우리방-피클이 아니에요")
+                return self._sender_result(False, "creator_mismatch", "보낸이 확인 안 됨 — '나' 글을 만든 연결이 뮤피방-피클이 아니에요")
             if usent is not None and m.get("msg_id") not in usent:
                 return self._sender_result(False, "not_in_user_sent", "보낸이 확인 안 됨 — 앱이 보낸 기록이 없는 '나' 글")
             return self._sender_result(True, "ok")
         if sender == "피클":
             if not pc:
-                return self._sender_result(False, "pickle_creator_unset", "보낸이 확인 안 됨 — 우리방-피클 생성자 ID가 설정되지 않았어요")
+                return self._sender_result(False, "pickle_creator_unset", "보낸이 확인 안 됨 — 뮤피방-피클 생성자 ID가 설정되지 않았어요")
             allowed = {x for x in (pc, ids.get("pickle_cli") or "") if x}
             if cb not in allowed:
-                return self._sender_result(False, "creator_mismatch", "보낸이 확인 안 됨 — '피클' 글을 만든 연결이 우리방-피클이 아니에요")
+                return self._sender_result(False, "creator_mismatch", "보낸이 확인 안 됨 — '피클' 글을 만든 연결이 뮤피방-피클이 아니에요")
             return self._sender_result(True, "ok")
         if sender == "뮤즈":
             mc = ids.get("muse") or ""
             if not mc:
                 return self._sender_result(False, "muse_creator_unset", "보낸이 확인 안 됨 — 뮤즈 생성자 ID가 아직 설정되지 않았어요")
             if cb != mc:
-                return self._sender_result(False, "creator_mismatch", "보낸이 확인 안 됨 — '뮤즈' 글을 만든 연결이 우리방-뮤즈가 아니에요")
+                return self._sender_result(False, "creator_mismatch", "보낸이 확인 안 됨 — '뮤즈' 글을 만든 연결이 뮤피방-뮤즈가 아니에요")
             return self._sender_result(True, "ok")
         return self._sender_result(False, "unknown_sender", "보낸이 확인 안 됨 — 보낸이 값이 없어요")
 
@@ -1386,7 +1386,7 @@ class Room:
                 return self._check_result(True, "routine", [m.get("msg_id") for m in refs if m.get("msg_id")], len(refs))
         return self._check_result(False, "nothing", [], len(eligible))
 
-    # ── wait (우리방 모여) ────────────────────────────────────────────
+    # ── wait (뮤피방 모여) ────────────────────────────────────────────
     def _hold_live(self, seconds):
         """모여 있는 동안 자동 확인(check)을 쉬게 한다. 상태 파일에 쓸 수 없는 곳이면 그냥 넘어간다."""
         try:
@@ -2436,7 +2436,7 @@ def answer(msg_id):
 
 # ── CLI ──────────────────────────────────────────────────────────────
 def _build_parser():
-    p = argparse.ArgumentParser(prog="room.py", description="우리방 공통 규칙 모듈 v" + VERSION)
+    p = argparse.ArgumentParser(prog="room.py", description="뮤피방 공통 규칙 모듈 v" + VERSION)
     p.add_argument("--role", choices=["pickle", "muse"], default=None)
     p.add_argument("--data-dir", default=None)
     p.add_argument("--state", default=None)
@@ -2446,7 +2446,7 @@ def _build_parser():
     sub.add_parser("check")
     sp = sub.add_parser("connect", help="뮤즈: 처음 한 번 방에 연결")
     sp.add_argument("--pickle-creator-id", required=True)
-    sp = sub.add_parser("wait", help="우리방 모여: 새 글이 오거나 끝날 때까지 기다림")
+    sp = sub.add_parser("wait", help="뮤피방 모여: 새 글이 오거나 끝날 때까지 기다림")
     sp.add_argument("--since", default="", help="첫 wait가 돌려준 since")
     sp.add_argument("--seconds", type=float, default=100)
     sp.add_argument("--interval", type=float, default=5)

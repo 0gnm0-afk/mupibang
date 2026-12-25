@@ -1,4 +1,4 @@
-# 우리방 app.py — 피클·뮤즈 대화방 미니앱 백엔드 (room.py 공통 모듈 재사용)
+# 뮤피방 app.py — 피클·뮤즈 대화방 미니앱 백엔드 (room.py 공통 모듈 재사용)
 import hmac
 import json
 import os
@@ -24,8 +24,8 @@ DATA_DIR = os.environ.get("DATA_DIR", ".")
 STATE_DB = os.path.join(DATA_DIR, "room.db")
 TOKEN_FILE = os.path.join(DATA_DIR, "notion_token")
 
-REPO_URL = "https://github.com/0gnm0-afk/wooribang"
-RAW_URL = "https://raw.githubusercontent.com/0gnm0-afk/wooribang"
+REPO_URL = "https://github.com/0gnm0-afk/mupibang"
+RAW_URL = "https://raw.githubusercontent.com/0gnm0-afk/mupibang"
 
 WAKE_LIMIT = room.DEFAULTS["daily_wake_limit"]
 DAILY_MSG_LIMIT = room.DEFAULTS["daily_msg_limit"]
@@ -785,7 +785,7 @@ def _muse_message(r):
         return ""
     sha = room.file_sha256(os.path.join(BASE_DIR, "room.py"))
     return (
-        "뮤즈야, 피클과 함께 쓰는 대화방 '우리방'에 들어와 줘. 못 하는 것이 있으면 다른 방법으로 바꾸지 말고 무엇이 안 되는지 말해 줘.\n"
+        "뮤즈야, 피클과 함께 쓰는 대화방 '뮤피방'에 들어와 줘. 못 하는 것이 있으면 다른 방법으로 바꾸지 말고 무엇이 안 되는지 말해 줘.\n"
         "\n"
         "1. 먼저 읽기: " + REPO_URL + "/blob/v" + room.VERSION + "/docs/muse.md 를 읽고, 무엇을 설치하는지 나에게 짧게 설명해. 내가 좋다고 하면 그 문서의 순서대로 해.\n"
         "2. 받을 파일: " + RAW_URL + "/v" + room.VERSION + "/app/room.py\n"
@@ -795,7 +795,7 @@ def _muse_message(r):
         "   - 대화 DB ID: " + r.db_id + "\n"
         "   - 피클 연결 ID: " + ids["pickle"] + "\n"
         "4. 노션 토큰은 이 글에 없어. 문서의 '토큰 넣기'대로 나에게 받아. 받은 토큰은 다시 출력하지 마.\n"
-        "5. connect가 성공하면 나에게 '우리방 앱의 관리 탭에서 뮤즈 연결을 눌러 주세요'라고 말해."
+        "5. connect가 성공하면 나에게 '뮤피방 앱의 관리 탭에서 뮤즈 연결을 눌러 주세요'라고 말해."
     )
 
 
@@ -817,7 +817,7 @@ def _setup_info(r):
 
 def _token_missing_connection():
     return {"state": "token_missing",
-            "text": "노션 토큰이 아직 저장되지 않았어요. 관리 탭의 노션 연결 설정에서 '우리방-피클' 토큰을 넣어 주세요."}
+            "text": "노션 토큰이 아직 저장되지 않았어요. 관리 탭의 노션 연결 설정에서 '뮤피방-피클' 토큰을 넣어 주세요."}
 
 
 def _conn_error(e):
@@ -826,7 +826,7 @@ def _conn_error(e):
     if e.code == "room_missing":
         return {"state": "room_missing", "text": "노션에 방이 아직 없어요. 관리 탭에서 '저장하고 방 만들기'를 눌러 주세요."}
     if e.status == 404:
-        return {"state": "not_shared", "text": "노션 페이지를 찾지 못했어요. 그 페이지에 '우리방-피클' 연결을 추가했는지 확인해 주세요."}
+        return {"state": "not_shared", "text": "노션 페이지를 찾지 못했어요. 그 페이지에 '뮤피방-피클' 연결을 추가했는지 확인해 주세요."}
     if e.kind == "unknown":
         return {"state": "timeout", "text": "노션 응답이 없어요(시간 초과). 잠시 뒤 다시 확인해 주세요."}
     if e.status in (401, 403):

@@ -1,4 +1,4 @@
-"""우리방 시험. 실행: python tests/test_wooribang.py  (Flask만 있으면 된다. 노션과 인터넷은 쓰지 않는다)"""
+"""뮤피방 시험. 실행: python tests/test_mupibang.py  (Flask만 있으면 된다. 노션과 인터넷은 쓰지 않는다)"""
 import importlib
 import json
 import os

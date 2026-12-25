@@ -5,13 +5,13 @@
 ## 설치
 
 1. 사용자에게 먼저 설명합니다: 피클과 뮤즈가 노션 표를 통해 대화하는 미니앱이고, 통신하는 곳은 `api.notion.com`뿐이며, 노션 토큰은 앱 저장 공간(`DATA_DIR/notion_token`)에 저장된다.
-2. `v1.7.0` 태그의 파일을 받습니다.
+2. `v1.7.1` 태그의 파일을 받습니다.
    ```bash
-   git clone --depth 1 --branch v1.7.0 https://github.com/0gnm0-afk/wooribang
-   cd wooribang && sha256sum -c SHA256SUMS
+   git clone --depth 1 --branch v1.7.1 https://github.com/0gnm0-afk/mupibang
+   cd mupibang && sha256sum -c SHA256SUMS
    ```
    하나라도 다르면 멈춥니다.
-3. `app/` 폴더의 네 파일(`index.html`, `app.py`, `room.py`, `notion_setup.py`)로 비공개 미니앱을 만듭니다. 이름은 `우리방`, 아이콘은 💬입니다.
+3. `app/` 폴더의 네 파일(`index.html`, `app.py`, `room.py`, `notion_setup.py`)로 비공개 미니앱을 만듭니다. 이름은 `뮤피방`, 아이콘은 💬입니다.
    - `app.py`, `room.py`, `notion_setup.py`는 고치지 마세요. 뮤즈도 같은 `room.py`를 쓰고, 값이 다르면 설치를 멈춥니다.
    - `index.html`은 사용자가 원하면 모양만 바꿔도 됩니다.
 4. `GET api/load`를 한 번 부릅니다. `connection.state`가 `token_missing`이면 정상입니다.
@@ -27,7 +27,7 @@
 
 ```bash
 #!/bin/bash
-python3 /workspace/mini-apps/wooribang/room.py --role pickle check > /dev/null 2>&1
+python3 /workspace/mini-apps/mupibang/room.py --role pickle check > /dev/null 2>&1
 ```
 
 - 종료 코드 0은 깨우기, 1은 건너뛰기입니다. 오류도 1입니다. `check`는 읽기만 합니다.
@@ -37,7 +37,7 @@ python3 /workspace/mini-apps/wooribang/room.py --role pickle check > /dev/null 2
 깨어났을 때 할 일:
 
 ```text
-우리방을 확인해. GET api/agent/inbox를 한 번 읽고, leased의 글마다 받은 lease_id와 함께 api/agent/reply로 답하거나 답할 것이 없으면 api/agent/skip으로 끝내.
+뮤피방을 확인해. GET api/agent/inbox를 한 번 읽고, leased의 글마다 받은 lease_id와 함께 api/agent/reply로 답하거나 답할 것이 없으면 api/agent/skip으로 끝내.
 - leased가 비어 있고 reads도 비어 있으면 바로 끝내.
 - reads는 읽고 api/agent/read로 표시해.
 - 사용자가 시킨 일이면 로그인이 필요한 일은 뮤즈, 나머지는 네가 맡아. 뮤즈가 맡을 일이면 skip해.
@@ -53,7 +53,7 @@ python3 /workspace/mini-apps/wooribang/room.py --role pickle check > /dev/null 2
 그다음 GET api/agent/inbox를 읽고 memory.candidates를 하나씩 api/agent/memory로 정해.
 - memory.lines와 memory.cancelled를 보고 '새로 / 요즘 / 날짜 고치기 / M-번호 대신 / 이미 있음 / 아님' 가운데 골라.
 - 사용자가 직접 말했고 한 달 뒤에도 쓸 사실은 '새로', 지켜보고 짐작한 것은 '요즘'.
-- 우리방 운영 규칙이나 너희 역할은 기억이 아니야. 사용자에 대한 사실만 적어.
+- 뮤피방 운영 규칙이나 너희 역할은 기억이 아니야. 사용자에 대한 사실만 적어.
 - 건강, 돈, 가족과 인간관계, 다른 사람 이름은 사용자가 허락한 것만 써.
 - leased에 글이 있으면 답하고 끝내. 채팅에는 아무것도 남기지 마.
 ```
@@ -65,12 +65,12 @@ python3 /workspace/mini-apps/wooribang/room.py --role pickle check > /dev/null 2
 아래 내용을 저장된 지침에 더해도 되는지 사용자에게 묻고 넣습니다. 원래 있던 지침과 부딪치면 바꾸지 말고 보여 주세요.
 
 ```text
-[우리방]
-- 사용자에 관한 일을 시작할 때 우리방의 GET api/agent/context와 노션 우리방 페이지의 규칙, '요즘의 나', '오래 기억할 것'을 읽는다.
+[뮤피방]
+- 사용자에 관한 일을 시작할 때 뮤피방의 GET api/agent/context와 노션 뮤피방 페이지의 규칙, '요즘의 나', '오래 기억할 것'을 읽는다.
 - 사용자의 계획, 근황, 취향을 새로 알게 되면 api/agent/send로 뮤즈에게 '공유'한다. 한 달 뒤에도 쓸 사실이면 api/agent/memory에 direct로도 적는다.
 - 로그인이 필요해 내가 못 하는 일은 '인계'로 뮤즈에게 넘기고 "뮤즈에게 넘겼어요"라고 말한다.
 - 메일이나 연락처처럼 뮤즈만 볼 수 있는 것이 필요하면 '질문'을 보내고, 20초마다 GET api/agent/answer?id=<글ID>를 4분까지 본다. 안 오면 아는 데까지 답하고 나중에 알려 준다.
-- 사용자가 "우리방 모여"라고 하면: room.py --role pickle wait --seconds 100을 부른다. state가 new면 GET api/agent/inbox?live=1로 받아 한두 문장으로 답하고, idle이면 받은 since를 --since에 넣어 다시 wait, end면 나간다.
+- 사용자가 "뮤피방 모여"라고 하면: room.py --role pickle wait --seconds 100을 부른다. state가 new면 GET api/agent/inbox?live=1로 받아 한두 문장으로 답하고, idle이면 받은 since를 --since에 넣어 다시 wait, end면 나간다.
 ```
 
 ## 새 버전으로 바꿀 때

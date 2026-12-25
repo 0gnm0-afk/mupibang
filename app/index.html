@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>우리방</title>
+<title>뮤피방</title>
 <style>
 :root {
   --ground: #F6F7F9;
@@ -249,7 +249,7 @@ a.link { color: var(--text); text-decoration: underline; text-underline-offset: 
 </svg>
 <div class="shell" id="appShell">
   <header class="top">
-    <h1>우리방</h1>
+    <h1>뮤피방</h1>
     <span class="conn" id="connText"></span>
   </header>
 
@@ -1263,7 +1263,7 @@ a.link { color: var(--text); text-decoration: underline; text-underline-offset: 
     tokState.appendChild(el("span", "", "저장된 토큰"));
     tokState.appendChild(el("b", "", S.tokenSet ? ("끝 " + (S.tokenLast4 || "????")) : "없음"));
     c4.appendChild(tokState);
-    var tokLabel = el("label", "lab", "노션 토큰 ('우리방-피클' 연결의 API 토큰)");
+    var tokLabel = el("label", "lab", "노션 토큰 ('뮤피방-피클' 연결의 API 토큰)");
     c4.appendChild(tokLabel);
     var tokInput = el("input", "field");
     tokInput.type = "password";
