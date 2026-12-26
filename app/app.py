@@ -127,6 +127,16 @@ def _after(resp):
 
 
 # ── 메시지/상태 모양 ─────────────────────────────────────────────────
+def _sent_at(r, msg_id):
+    """이 앱이 보낸 글(나·피클)의 초 단위 시각. 노션은 만든 시각을 분까지만 알려 줘서 순서를 맞출 때 쓴다."""
+    if r is None:
+        return ""
+    if not hasattr(r, "sent_times"):
+        r.sent_times = {x["msg_id"]: x["at"] for x in r._ro_all(
+            "SELECT msg_id, ts AS at FROM outbox UNION ALL SELECT msg_id, created_at FROM user_sent")}
+    return r.sent_times.get(msg_id) or ""
+
+
 def format_msg(m, r=None, usent=None):
     sender = m.get("sender") or ""
     if r is not None and m.get("kind") != "신호":
@@ -156,6 +166,7 @@ def format_msg(m, r=None, usent=None):
         "invalid": bool(m.get("invalid")),
         "created_time": m.get("created_time") or "",
         "created_kst": _fmt_kst(m.get("created_time")),
+        "sent_at": _sent_at(r, m.get("msg_id")),
         "last_edited_time": m.get("last_edited_time") or "",
         "verified": verified,
         "unverified": (not verified),

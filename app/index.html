@@ -516,7 +516,7 @@ a.link { color: var(--text); text-decoration: underline; text-underline-offset: 
     if (d.connection) S.connection = d.connection;
     if (d.status) S.status = d.status;
     if (typeof d.paused === "boolean") S.paused = d.paused;
-    if (Array.isArray(d.messages)) S.messages = d.messages;
+    if (Array.isArray(d.messages)) S.messages = sortMessages(d.messages);
     if (typeof d.has_more === "boolean") S.hasMore = d.has_more;
     if (typeof d.oldest_cursor === "string") S.oldestCursor = d.oldest_cursor;
     if (d.memory) S.memory = d.memory;
@@ -554,16 +554,149 @@ a.link { color: var(--text); text-decoration: underline; text-underline-offset: 
     });
   }
 
+  // 같은 분(created_time이 분 단위로 같음) 안의 글은 원인 → 결과 순서로 정렬한다.
+  // 다른 분끼리는 created_time 오름차순을 넘지 않는다.
+  function messageRoleRank(m) {
+    if (m.kind === "종료") return 4;
+    if (m.sender === "나") return 0;
+    var rec = m.recipients || [];
+    if (m.kind === "답") return (rec.length === 1 && rec[0] === "나") ? 3 : 2;
+    return 1;
+  }
+
+  function sortMessages(list) {
+    var src = list || [];
+    var buckets = {};
+    var keys = [];
+    var i0;
+    for (i0 = 0; i0 < src.length; i0++) {
+      var m0 = src[i0];
+      var t0 = m0.created_time || "";
+      if (!Object.prototype.hasOwnProperty.call(buckets, t0)) { buckets[t0] = []; keys.push(t0); }
+      buckets[t0].push(m0);
+    }
+    keys.sort();
+    function pushAll(dst, arr) { for (var i = 0; i < arr.length; i++) dst.push(arr[i]); }
+    function askedAt(m) {  // 어느 글에 단 답인지로 순서를 맞춘다
+      var q = g[idxById[m.related || ""]];
+      return (q && q.sent_at) || "";
+    }
+    function cmpKey(a, b) {
+      var ra = messageRoleRank(a), rb = messageRoleRank(b);
+      if (ra !== rb) return ra - rb;
+      var qa = askedAt(a), qb = askedAt(b);
+      if (qa < qb) return -1;
+      if (qa > qb) return 1;
+      var pa = a.page_id || "", pb = b.page_id || "";
+      if (pa < pb) return -1;
+      if (pa > pb) return 1;
+      var ma = a.msg_id || "", mb = b.msg_id || "";
+      if (ma < mb) return -1;
+      if (ma > mb) return 1;
+      return 0;
+    }
+    var out = [];
+    for (var ki = 0; ki < keys.length; ki++) {
+      var g = buckets[keys[ki]];
+      var n = g.length;
+      if (n <= 1) { pushAll(out, g); continue; }
+      var idxById = {};
+      var has = Object.prototype.hasOwnProperty;
+      for (var bi = 0; bi < n; bi++) {
+        var bid = g[bi].msg_id || "";
+        if (bid && !has.call(idxById, bid)) idxById[bid] = bi;
+      }
+      var adj = [], indeg = [], ei;
+      for (ei = 0; ei < n; ei++) { adj.push({}); indeg.push(0); }
+      function addEdge(a, b) {
+        if (a === b || a < 0 || b < 0 || a >= n || b >= n) return;
+        if (g[a].sent_at && g[b].sent_at && g[a].sent_at > g[b].sent_at) return;  // 실제로 보낸 시각과 어긋나는 짐작은 버린다
+        if (adj[a][b]) return;
+        adj[a][b] = true;
+        indeg[b]++;
+      }
+      // 엣지 0: 보낸 시각을 아는 글(나·피클)은 그 순서대로
+      for (var a0 = 0; a0 < n; a0++) {
+        for (var b0 = 0; b0 < n; b0++) {
+          if (g[a0].sent_at && g[b0].sent_at && g[a0].sent_at < g[b0].sent_at) addEdge(a0, b0);
+        }
+      }
+      // 엣지 1: 직접 답장 (related === 원글.msg_id) / 엣지 2: 원글에서 시작된 하위 대화 (thread_id === 원글.msg_id)
+      for (var j = 0; j < n; j++) {
+        var m = g[j];
+        var rel = m.related || "";
+        if (rel && has.call(idxById, rel)) addEdge(idxById[rel], j);
+        var tid = m.thread_id || "";
+        if (tid && tid !== (m.msg_id || "") && has.call(idxById, tid)) addEdge(idxById[tid], j);
+      }
+      // 엣지 3: 나에게 온 최종 답은 같은 원글의 AI↔AI 논의 뒤에
+      for (var j2 = 0; j2 < n; j2++) {
+        var m2 = g[j2];
+        var rec2 = m2.recipients || [];
+        if (m2.kind !== "답" || rec2.length !== 1 || rec2[0] !== "나") continue;
+        var prel = m2.related || "";
+        if (!prel || !has.call(idxById, prel)) continue;
+        for (var k3 = 0; k3 < n; k3++) {
+          if (k3 === j2) continue;
+          var other = g[k3];
+          if (other.sender === "나") continue;
+          var orec = other.recipients || [];
+          if (orec.length === 1 && orec[0] === "나") continue;
+          var otid = other.thread_id || "";
+          var orel = other.related || "";
+          var match = (otid === prel);
+          if (!match && orel && has.call(idxById, orel)) {
+            if ((g[idxById[orel]].thread_id || "") === prel) match = true;
+          }
+          if (match) addEdge(k3, j2);
+        }
+      }
+      // 엣지 4: 같은 분의 종료는 같은 스레드 글들 뒤에
+      for (var j4 = 0; j4 < n; j4++) {
+        var m4 = g[j4];
+        if (m4.kind !== "종료") continue;
+        var t4 = m4.thread_id || "";
+        for (var k4 = 0; k4 < n; k4++) {
+          if (k4 === j4) continue;
+          var o4 = g[k4];
+          if (o4.kind === "종료") continue;
+          if ((o4.thread_id || "") === t4 || (t4 && (o4.msg_id || "") === t4)) addEdge(k4, j4);
+        }
+      }
+      // Kahn 위상 정렬 + 동률이면 역할 순위 → page_id → msg_id
+      var avail = [], ii;
+      for (ii = 0; ii < n; ii++) if (indeg[ii] === 0) avail.push(ii);
+      var ordered = [];
+      while (avail.length) {
+        var best = 0;
+        for (ii = 1; ii < avail.length; ii++) {
+          var ca = cmpKey(g[avail[ii]], g[avail[best]]);
+          if (ca < 0 || (ca === 0 && avail[ii] < avail[best])) best = ii;
+        }
+        var u = avail.splice(best, 1)[0];
+        ordered.push(g[u]);
+        for (var v = 0; v < n; v++) {
+          if (adj[u][v]) { indeg[v]--; if (indeg[v] === 0) avail.push(v); }
+        }
+      }
+      if (ordered.length === n) {
+        pushAll(out, ordered);
+      } else {
+        // 순환 등 비정상 데이터면 버킷 전체를 역할 순위로만 정렬 (유실·중복 없음)
+        var all = g.slice();
+        all.sort(cmpKey);
+        pushAll(out, all);
+      }
+    }
+    return out;
+  }
+
   function mergeMessages(list) {
     var map = {};
     S.messages.forEach(function (m) { map[m.page_id || m.msg_id] = m; });
     list.forEach(function (m) { map[m.page_id || m.msg_id] = m; });
     var arr = Object.keys(map).map(function (k) { return map[k]; });
-    arr.sort(function (a, b) {
-      var ta = a.created_time || "", tb = b.created_time || "";
-      if (ta < tb) return -1; if (ta > tb) return 1; return 0;
-    });
-    S.messages = arr;
+    S.messages = sortMessages(arr);
   }
 
   // ── 렌더: 상태 바 ──
@@ -734,7 +867,7 @@ a.link { color: var(--text); text-decoration: underline; text-underline-offset: 
     apiGet("api/history?before=" + encodeURIComponent(S.oldestCursor)).then(function (d) {
       S.loading = false;
       if (d && d.ok) {
-        S.messages = (d.messages || []).concat(S.messages);
+        S.messages = sortMessages((d.messages || []).concat(S.messages));
         S.hasMore = !!d.has_more;
         S.oldestCursor = d.next_before || S.oldestCursor;
         renderChat();

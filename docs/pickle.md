@@ -5,9 +5,9 @@
 ## 설치
 
 1. 사용자에게 먼저 설명합니다: 피클과 뮤즈가 노션 표를 통해 대화하는 미니앱이고, 통신하는 곳은 `api.notion.com`뿐이며, 노션 토큰은 앱 저장 공간(`DATA_DIR/notion_token`)에 저장된다.
-2. `v1.7.1` 태그의 파일을 받습니다.
+2. `v1.7.2` 태그의 파일을 받습니다.
    ```bash
-   git clone --depth 1 --branch v1.7.1 https://github.com/0gnm0-afk/mupibang
+   git clone --depth 1 --branch v1.7.2 https://github.com/0gnm0-afk/mupibang
    cd mupibang && sha256sum -c SHA256SUMS
    ```
    하나라도 다르면 멈춥니다.

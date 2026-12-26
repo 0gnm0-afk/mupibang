@@ -1,5 +1,5 @@
-# 뮤피방 room.py v1.7.1 — 피클·뮤즈 대화방 공통 규칙 모듈 (Python 3.12 표준 라이브러리만 사용)
-VERSION = "1.7.1"
+# 뮤피방 room.py v1.7.2 — 피클·뮤즈 대화방 공통 규칙 모듈 (Python 3.12 표준 라이브러리만 사용)
+VERSION = "1.7.2"
 
 import argparse
 import datetime

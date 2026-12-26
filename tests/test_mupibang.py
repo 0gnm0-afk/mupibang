@@ -148,6 +148,14 @@ class Talk(Base):
         shown = [(x["sender"], x["content"]) for x in self.load()["messages"]]
         self.assertEqual(shown, [("나", "토요일에 뭐 할지 정해 줘"), ("피클", "산책 어때요?"), ("뮤즈", "저도 산책이요.")])
 
+    def test_sent_at(self):
+        """노션은 시각을 분까지만 주므로, 앱이 보낸 글에는 초 단위 시각을 붙인다."""
+        self.full()
+        for text in ("첫 글", "둘째 글"):
+            self.post("/api/user/send", to="피클", content=text)
+        for m in self.load()["messages"]:
+            self.assertIsNotNone(room.parse_iso(m["sent_at"]), m)
+
     def test_same_reply_once(self):
         m = self.full()
         sent = self.post("/api/user/send", to="뮤즈", content="안녕")
